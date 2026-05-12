@@ -1,0 +1,779 @@
+
+
+---
+
+## 📋 ALEX G'S 30-DAY BOOTCAMP STRATEGY - CODING SPECIFICATION
+
+---
+
+### **STRATEGY OVERVIEW:**
+
+This is a multi-timeframe swing trading strategy that identifies high-probability entries by aligning weekly, daily, and 4H structure with areas of interest, then using lower timeframe shifts and candlestick patterns for precise entries.
+
+**Minimum Trade Grade:** 70% (C+)  
+**Target Trade Grade:** 85-90%+ (A/A+)  
+**Minimum Risk-to-Reward:** 1:2.5  
+**Sessions:** London (3AM-12PM EST) and New York (8AM-5PM EST) only  
+
+---
+
+## 🔹 PHASE 1: TOP-DOWN ANALYSIS (BOX 1)
+
+### **Step 1.1: Identify Weekly Direction**
+
+```python
+def get_weekly_direction(pair):
+    """
+    Determines if weekly timeframe is bullish or bearish
+    Returns: "bullish", "bearish", or "neutral"
+    """
+    # Find most recent higher high (HH) or lower high (LH)
+    # Find most recent higher low (HL) or lower low (LL)
+    
+    # If HH and HL exist:
+    #   return "bullish"
+    # If LH and LL exist:
+    #   return "bearish"
+    # Else:
+    #   return "neutral"
+    
+    # Body close rule:
+    # HH confirmed when candle BODY closes above previous high
+    # HL confirmed when candle BODY closes above previous low
+    # LH confirmed when candle BODY closes below previous high
+    # LL confirmed when candle BODY closes below previous low
+```
+
+**Grade Assignment:**
+- Weekly bullish = +10%
+- Weekly bearish = +10%
+- Weekly neutral = 0%
+
+---
+
+### **Step 1.2: Identify Daily Direction**
+
+```python
+def get_daily_direction(pair):
+    """
+    Determines if daily timeframe is bullish or bearish
+    Returns: "bullish", "bearish", or "neutral"
+    """
+    # Same logic as weekly
+    # Use daily candles instead
+```
+
+**Grade Assignment:**
+- Daily bullish = +10%
+- Daily bearish = +10%
+- Daily neutral = 0%
+
+---
+
+### **Step 1.3: Identify 4H Direction**
+
+```python
+def get_4h_direction(pair):
+    """
+    Determines if 4H timeframe is bullish or bearish
+    Returns: "bullish", "bearish", or "neutral"
+    """
+    # Same logic as weekly/daily
+    # Use 4H candles instead
+```
+
+**Grade Assignment:**
+- 4H bullish = +10%
+- 4H bearish = +10%
+- 4H neutral = 0%
+
+---
+
+### **Step 1.4: Calculate Foundation Score**
+
+```python
+def calculate_foundation_score(weekly_dir, daily_dir, h4_dir):
+    """
+    Foundation score based on timeframe alignment
+    
+    Best case (all aligned): 30%
+    Swing trade (weekly + daily aligned): 20%
+    Day trade (daily + 4H aligned): 20%
+    Minimum: 10%
+    """
+    score = 0
+    
+    if weekly_dir == daily_dir == h4_dir and weekly_dir != "neutral":
+        # All three aligned (strongest)
+        score = 30
+        trade_type = "swing"
+    elif weekly_dir == daily_dir and weekly_dir != "neutral":
+        # Weekly and daily aligned (swing trade)
+        score = 20
+        trade_type = "swing"
+    elif daily_dir == h4_dir and daily_dir != "neutral":
+        # Daily and 4H aligned (day trade)
+        score = 20
+        trade_type = "day"
+    else:
+        # Minimal alignment
+        score = 10
+        trade_type = "low_probability"
+    
+    return score, trade_type
+```
+
+---
+
+## 🔹 PHASE 2: AREA OF INTEREST (BOX 2 & 3)
+
+### **Step 2.1: Identify Weekly Area of Interest (AOI)**
+
+```python
+def find_weekly_aoi(pair, direction):
+    """
+    Finds weekly support/resistance zones
+    
+    For BUYS (bullish):
+        - Find previous higher low (HL)
+        - Mark support zone around HL
+        
+    For SELLS (bearish):
+        - Find previous lower high (LH)
+        - Mark resistance zone around LH
+    
+    Returns: {
+        'level': float,  # Price level
+        'zone_high': float,
+        'zone_low': float,
+        'type': 'support' or 'resistance'
+    }
+    """
+    # AOI Zone Construction:
+    # 1. Find the elbow (HL for buys, LH for sells)
+    # 2. Drag box from body of that candle
+    # 3. Extend to the left until structure changes
+    # 4. Look for round psychological levels inside zone
+    
+    # Round psychological levels:
+    # - Major: X.00000 (e.g., 1.18000)
+    # - Half: X.50000 (e.g., 1.17500)
+    # - Quarter: X.25000, X.75000
+```
+
+**Grade Assignment:**
+- Retesting weekly AOI = +10%
+- Weekly rejection candle (doji, pin bar, engulfing) = +5%
+
+---
+
+### **Step 2.2: Identify Daily Area of Interest**
+
+```python
+def find_daily_aoi(pair, direction):
+    """
+    Same logic as weekly AOI but on daily timeframe
+    
+    Returns same structure as weekly AOI
+    """
+    # Daily zones are typically smaller than weekly
+    # Use same box method: find elbow, drag left
+```
+
+**Grade Assignment:**
+- Retesting daily AOI = +10%
+- Daily rejection candle (doji, pin bar, engulfing) = +5%
+- Daily EMA at AOI = +5%
+- Round psychological level inside AOI = +1 to +5%
+
+---
+
+### **Step 2.3: Check Position (1/2/3)**
+
+```python
+def get_market_position(current_price, aoi_level, direction):
+    """
+    Determines where we are in the market structure
+    
+    Position 1: At the top (for buys) or bottom (for sells)
+              - Just made HH/LL, no AOI to buy/sell at yet
+              - Status: WAIT for pullback
+              
+    Position 2: On the way to AOI
+              - Moving toward the support/resistance
+              - Status: MONITOR, set alerts
+              
+    Position 3: At AOI
+              - Price is inside the AOI zone
+              - Status: READY for entry setup
+    
+    Returns: 1, 2, or 3
+    """
+    # For buys (bullish):
+    if current_price > aoi_level + buffer:
+        return 1  # At top, wait for pullback
+    elif current_price > aoi_level - buffer:
+        return 3  # At AOI, ready
+    else:
+        return 2  # On the way
+```
+
+---
+
+## 🔹 PHASE 3: THE SETUP (BOX 4)
+
+### **Step 3.1: Identify 4H Higher Low / Lower High**
+
+```python
+def check_4h_setup(pair, direction, aoi_level):
+    """
+    For BUYS: Need 4H higher low at AOI
+    For SELLS: Need 4H lower high at AOI
+    
+    Rules:
+    1. 4H must first create HH (for buys) or LL (for sells)
+    2. Then must pull back to create HL (buys) or LH (sells)
+    3. That HL/LH must be AT or NEAR the daily AOI
+    
+    Returns: {
+        'setup_ready': bool,
+        'hl_lh_level': float,
+        'at_aoi': bool
+    }
+    """
+    # For BUYS:
+    # 1. Confirm 4H made higher high (body close above previous high)
+    # 2. Wait for pullback (price moving down)
+    # 3. Confirm higher low forms (body close above previous low)
+    # 4. Check: is HL inside daily AOI zone? (within +/- 50 pips or 0.5%)
+    
+    # For SELLS: Inverse logic
+```
+
+**Grade Assignment:**
+- 4H higher low / lower high at AOI = +10%
+
+---
+
+### **Step 3.2: Monitor Lower Timeframes for Shift**
+
+```python
+def monitor_lower_tf_shift(pair, direction, hl_lh_level):
+    """
+    Watches 15min, 30min, or 1H for structure shift
+    
+    For BUYS (waiting for bullish shift):
+        Current state: 30min is bearish (creating the 4H pullback)
+        Watch for: Lower low → Lower high → HIGHER HIGH (body close above)
+        
+    For SELLS (waiting for bearish shift):
+        Current state: 30min is bullish (creating the 4H pullback)
+        Watch for: Higher high → Higher low → LOWER LOW (body close below)
+    
+    Returns: {
+        'shift_confirmed': bool,
+        'shift_timeframe': '15m', '30m', or '1h',
+        'shift_level': float  # The structure break point
+    }
+    """
+    # Check timeframes in order of preference:
+    # 1. Try 30min first (most common)
+    # 2. If unclear, try 1H
+    # 3. If still unclear, try 15min
+    
+    # "Whichever looks cleanest" - use the one with:
+    # - Clearest structure breaks
+    # - Least choppy candles
+    # - Most obvious LL→LH→HH pattern (for buys)
+```
+
+**Grade Assignment:**
+- Lower timeframe shift confirmed = +10%
+
+---
+
+## 🔹 PHASE 4: ENTRY SIGNAL (BOX 5)
+
+### **Step 4.1: Check for Engulfing Pattern**
+
+```python
+def check_for_engulfing(pair, direction, timeframe):
+    """
+    Checks for bullish or bearish engulfing on specified timeframe
+    
+    Bullish Engulfing Rules:
+    1. Previous candle is bearish (red)
+    2. Current candle is bullish (green)
+    3. Current candle BODY completely engulfs previous candle BODY
+    4. Wicks don't matter - only bodies
+    
+    Bearish Engulfing Rules: (inverse)
+    
+    Check on: 1H, 2H, and 4H
+    
+    Returns: {
+        '1h_engulfing': bool,
+        '2h_engulfing': bool,
+        '4h_engulfing': bool,
+        'strongest_timeframe': '1h', '2h', or '4h'
+    }
+    """
+    # Priority: 4H > 2H > 1H
+    # But ANY engulfing on these timeframes is acceptable
+    
+    # Engulfing detection:
+    # prev_body_high = max(prev_open, prev_close)
+    # prev_body_low = min(prev_open, prev_close)
+    # curr_body_high = max(curr_open, curr_close)
+    # curr_body_low = min(curr_open, curr_close)
+    
+    # For bullish engulfing:
+    # curr_body_low < prev_body_low AND
+    # curr_body_high > prev_body_high AND
+    # curr_close > curr_open (bullish candle)
+```
+
+**Grade Assignment:**
+- Bullish/Bearish engulfing on 1H = +10%
+- Bullish/Bearish engulfing on 2H = +10%
+- Bullish/Bearish engulfing on 4H = +10%
+- (Only count the highest timeframe, not cumulative)
+
+---
+
+### **Step 4.2: Check for Morning Star / Evening Star**
+
+```python
+def check_for_star_pattern(pair, direction):
+    """
+    3-candle reversal patterns (stronger than engulfing)
+    
+    Morning Star (bullish):
+    1. First candle: Bearish (red)
+    2. Second candle: Small body (indecision)
+    3. Third candle: Bullish, closes above midpoint of first
+    
+    Evening Star (bearish): Inverse
+    
+    Returns: {
+        'pattern_found': bool,
+        'pattern_type': 'morning_star' or 'evening_star',
+        'timeframe': '1h', '2h', or '4h'
+    }
+    """
+```
+
+**Grade Assignment:**
+- Morning star / Evening star = +10% (same as engulfing, counts as entry signal)
+
+---
+
+### **Step 4.3: Check for Pin Bar (Optional Bonus)**
+
+```python
+def check_for_pin_bar(pair, direction):
+    """
+    Pin bar detection (used as confirmation, not standalone)
+    
+    Bullish Pin Bar (Hammer):
+    - Lower wick length >= 2x body length
+    - Upper wick length <= 0.5x body length
+    - Body near top of candle
+    
+    Bearish Pin Bar (Shooting Star):
+    - Upper wick length >= 2x body length
+    - Lower wick length <= 0.5x body length
+    - Body near bottom of candle
+    
+    Returns: bool
+    """
+    # Pin bar ALONE is NOT enough for entry
+    # Must have engulfing + pin bar
+    # Pin bar adds +3-5% bonus
+```
+
+**Grade Assignment:**
+- Pin bar at AOI (with engulfing) = +3% to +5% (bonus)
+
+---
+
+## 🔹 PHASE 5: RISK MANAGEMENT
+
+### **Step 5.1: Calculate Stop Loss**
+
+```python
+def calculate_stop_loss(direction, shift_level, buffer_pips=7):
+    """
+    Stop loss is placed at the lower timeframe shift structure
+    
+    For BUYS:
+        stop_loss = shift_low - buffer_pips
+        
+    For SELLS:
+        stop_loss = shift_high + buffer_pips
+    
+    Where:
+        shift_low = lowest BODY close of the 30min shift structure
+        shift_high = highest BODY close of the 30min shift structure
+        buffer_pips = 5-10 pips breathing room
+    
+    Rule: "If stop loss is hit, we are 100% wrong"
+    
+    Returns: float (stop loss price)
+    """
+    # Find the exact low/high of the 30min structure that shifted
+    # Add buffer (5-10 pips or 0.0005-0.0010 for forex)
+```
+
+---
+
+### **Step 5.2: Calculate Take Profit**
+
+```python
+def calculate_take_profit(direction, entry_level, timeframe_traded):
+    """
+    Take profit is placed at next structure point
+    
+    Rules:
+    - If buying at DAILY AOI → TP at next daily HH (bodies)
+    - If buying at WEEKLY AOI → TP at next weekly HH (bodies)
+    - If selling at DAILY AOI → TP at next daily LL (bodies)
+    - If selling at WEEKLY AOI → TP at next weekly LL (bodies)
+    
+    "Place TP at the bodies, not the wicks"
+    
+    Returns: float (take profit price)
+    """
+    # For buys at daily AOI:
+    # Find previous daily HH
+    # Take profit = body high of that HH (not wick high)
+    
+    # For sells at daily AOI:
+    # Find previous daily LL
+    # Take profit = body low of that LL (not wick low)
+```
+
+---
+
+### **Step 5.3: Verify Risk-to-Reward**
+
+```python
+def verify_risk_reward(entry, stop_loss, take_profit, minimum_rr=2.5):
+    """
+    Minimum R:R ratio is 1:2.5
+    
+    Calculation:
+        risk = abs(entry - stop_loss)
+        reward = abs(take_profit - entry)
+        rr_ratio = reward / risk
+    
+    Returns: {
+        'rr_ratio': float,
+        'acceptable': bool  # True if >= minimum_rr
+    }
+    """
+    # If R:R < 2.5, do not take the trade
+    # Exception: If all other confluences are perfect (90%+),
+    # can accept 1:2 minimum
+```
+
+---
+
+## 🔹 PHASE 6: TRADE EXECUTION
+
+### **Step 6.1: Entry Logic**
+
+```python
+def should_enter_trade(confluences, rr_ratio, session_check):
+    """
+    Final trade entry decision
+    
+    Requirements:
+    1. Total confluence score >= 70% (minimum)
+    2. Risk-to-reward >= 2.5
+    3. Currently in London or New York session
+    4. Engulfing present on 1H, 2H, or 4H
+    
+    Returns: bool
+    """
+    # NON-NEGOTIABLE RULES (all must be True):
+    rules_met = [
+        confluences['at_weekly_or_daily_aoi'],  # Rule 1
+        confluences['higher_low_or_lower_high'],  # Rule 2
+        confluences['lower_tf_shift'],  # Rule 3
+        confluences['engulfing_present'],  # Rule 4
+        rr_ratio >= 2.5,
+        session_check in ['london', 'newyork'],
+        confluences['total_score'] >= 70
+    ]
+    
+    return all(rules_met)
+```
+
+---
+
+### **Step 6.2: Session Check**
+
+```python
+def check_session(current_time_utc):
+    """
+    Valid sessions: London (3AM-12PM EST) and New York (8AM-5PM EST)
+    
+    Avoid: Sydney (5PM-2AM EST) and Tokyo (7PM-4AM EST)
+    
+    Returns: 'london', 'newyork', 'overlap', 'asia', or 'closed'
+    """
+    # Convert to EST
+    # Check if within valid windows
+    # Prefer London-NY overlap (8AM-12PM EST) for best liquidity
+```
+
+---
+
+## 🔹 PHASE 7: TRADE GRADING SYSTEM
+
+### **Complete Grading Calculation**
+
+```python
+def calculate_trade_grade(confluences):
+    """
+    Full confluence scoring system
+    
+    Returns: {
+        'total_score': int (0-100+),
+        'grade': 'F', 'D', 'C', 'B', 'A', or 'A+',
+        'tradeable': bool
+    }
+    """
+    score = 0
+    
+    # PHASE 1: Direction (Foundation)
+    score += confluences.get('weekly_direction', 0)  # 10%
+    score += confluences.get('daily_direction', 0)   # 10%
+    score += confluences.get('4h_direction', 0)      # 10%
+    
+    # PHASE 2: Location (AOI)
+    score += confluences.get('weekly_aoi', 0)         # 10%
+    score += confluences.get('daily_aoi', 0)          # 10%
+    score += confluences.get('daily_rejection', 0)    # 5%
+    score += confluences.get('daily_ema', 0)          # 5%
+    score += confluences.get('round_psych', 0)        # 1-5%
+    
+    # PHASE 3: Setup (4H)
+    score += confluences.get('4h_hl_lh', 0)           # 10%
+    
+    # PHASE 4: Entry
+    score += confluences.get('lower_tf_shift', 0)     # 10%
+    score += confluences.get('engulfing', 0)          # 10%
+    
+    # BONUS
+    score += confluences.get('pin_bar_bonus', 0)      # 3-5%
+    
+    # Grade assignment
+    if score >= 90:
+        grade = 'A+'
+    elif score >= 85:
+        grade = 'A'
+    elif score >= 80:
+        grade = 'B+'
+    elif score >= 75:
+        grade = 'B'
+    elif score >= 70:
+        grade = 'C+'
+    elif score >= 65:
+        grade = 'C'
+    elif score >= 60:
+        grade = 'D'
+    else:
+        grade = 'F'
+    
+    tradeable = score >= 70  # Minimum threshold
+    
+    return {'total_score': score, 'grade': grade, 'tradeable': tradeable}
+```
+
+---
+
+## 🔹 COMPLETE TRADING LOOP
+
+```python
+def run_trading_strategy(pair):
+    """
+    Main strategy execution loop
+    """
+    # PHASE 1: Top-Down Analysis
+    weekly_dir = get_weekly_direction(pair)
+    daily_dir = get_daily_direction(pair)
+    h4_dir = get_4h_direction(pair)
+    
+    foundation_score, trade_type = calculate_foundation_score(
+        weekly_dir, daily_dir, h4_dir
+    )
+    
+    if foundation_score < 20:
+        return {"status": "skip", "reason": "poor_alignment"}
+    
+    # PHASE 2: Find AOI
+    direction = weekly_dir if trade_type == "swing" else daily_dir
+    
+    weekly_aoi = find_weekly_aoi(pair, direction)
+    daily_aoi = find_daily_aoi(pair, direction)
+    
+    current_price = get_current_price(pair)
+    position = get_market_position(current_price, daily_aoi['level'], direction)
+    
+    if position != 3:
+        return {"status": "wait", "reason": "not_at_aoi", "position": position}
+    
+    # PHASE 3: Check 4H Setup
+    setup = check_4h_setup(pair, direction, daily_aoi['level'])
+    
+    if not setup['setup_ready']:
+        return {"status": "monitor", "reason": "waiting_for_4h_hl_lh"}
+    
+    # PHASE 4: Check Lower TF Shift
+    shift = monitor_lower_tf_shift(pair, direction, setup['hl_lh_level'])
+    
+    if not shift['shift_confirmed']:
+        return {"status": "monitor", "reason": "waiting_for_shift"}
+    
+    # PHASE 5: Check Entry Signal
+    engulfing = check_for_engulfing(pair, direction, ['1h', '2h', '4h'])
+    star = check_for_star_pattern(pair, direction)
+    
+    entry_signal = any([
+        engulfing['1h_engulfing'],
+        engulfing['2h_engulfing'],
+        engulfing['4h_engulfing'],
+        star['pattern_found']
+    ])
+    
+    if not entry_signal:
+        return {"status": "wait", "reason": "no_engulfing"}
+    
+    # PHASE 6: Calculate Risk Management
+    entry_price = current_price
+    stop_loss = calculate_stop_loss(direction, shift['shift_level'])
+    take_profit = calculate_take_profit(direction, entry_price, trade_type)
+    
+    rr = verify_risk_reward(entry_price, stop_loss, take_profit)
+    
+    if not rr['acceptable']:
+        return {"status": "skip", "reason": "poor_rr", "rr_ratio": rr['rr_ratio']}
+    
+    # PHASE 7: Grade the Trade
+    confluences = {
+        'weekly_direction': 10 if weekly_dir != "neutral" else 0,
+        'daily_direction': 10 if daily_dir != "neutral" else 0,
+        '4h_direction': 10 if h4_dir != "neutral" else 0,
+        'weekly_aoi': 10,
+        'daily_aoi': 10,
+        'daily_rejection': 5 if check_daily_rejection(pair) else 0,
+        'daily_ema': 5 if check_daily_ema_at_aoi(pair, daily_aoi) else 0,
+        'round_psych': check_round_psych(daily_aoi['level']),
+        '4h_hl_lh': 10,
+        'lower_tf_shift': 10,
+        'engulfing': 10,
+        'pin_bar_bonus': 5 if check_for_pin_bar(pair, direction) else 0,
+        # For entry logic
+        'at_weekly_or_daily_aoi': True,
+        'higher_low_or_lower_high': True,
+        'lower_tf_shift': True,
+        'engulfing_present': entry_signal,
+        'total_score': 0  # Will be calculated
+    }
+    
+    grade_result = calculate_trade_grade(confluences)
+    confluences['total_score'] = grade_result['total_score']
+    
+    # PHASE 8: Final Entry Decision
+    session = check_session(get_current_utc_time())
+    can_enter = should_enter_trade(confluences, rr['rr_ratio'], session)
+    
+    if can_enter:
+        return {
+            "status": "ENTER",
+            "direction": "BUY" if direction == "bullish" else "SELL",
+            "entry": entry_price,
+            "stop_loss": stop_loss,
+            "take_profit": take_profit,
+            "rr_ratio": rr['rr_ratio'],
+            "grade": grade_result['grade'],
+            "score": grade_result['total_score'],
+            "confluences": confluences
+        }
+    else:
+        return {
+            "status": "skip",
+            "reason": "failed_entry_requirements",
+            "grade": grade_result['grade'],
+            "score": grade_result['total_score']
+        }
+```
+
+---
+
+## 🔹 CONSTANTS & SETTINGS
+
+```python
+# Strategy Settings
+SETTINGS = {
+    # Timeframes
+    'weekly': 'W',
+    'daily': 'D',
+    '4h': '4h',
+    '2h': '2h',
+    '1h': '1h',
+    '30m': '30m',
+    '15m': '15m',
+    
+    # Grading thresholds
+    'min_grade': 70,  # Minimum to trade
+    'target_grade': 85,  # Target A-grade
+    
+    # Risk management
+    'min_rr': 2.5,
+    'stop_loss_buffer_pips': 7,
+    
+    # Sessions (EST)
+    'london_start': '03:00',
+    'london_end': '12:00',
+    'newyork_start': '08:00',
+    'newyork_end': '17:00',
+    
+    # Position sizing
+    'risk_per_trade_percent': 2.0,  # Risk 2% per trade
+    
+    # Pairs to monitor
+    'pairs': [
+        'EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'NZDUSD',
+        'EURJPY', 'GBPJPY', 'AUDJPY', 'NZDJPY', 'CADJPY',
+        'EUROGBP', 'EURGBP', 'AUDCHF', 'AUDCAD', 'USDCAD',
+        'USDCHF', 'GBPCHF'
+    ]
+}
+```
+
+---
+
+## 🔹 THE 4 NON-NEGOTIABLE RULES
+
+```python
+# These MUST all be True or the trade is invalid
+
+MANDATORY_RULES = {
+    'rule_1': 'at_weekly_or_daily_aoi',
+    'rule_2': 'higher_low_or_lower_high_confirmed',
+    'rule_3': 'lower_timeframe_shift_confirmed',
+    'rule_4': 'engulfing_on_1h_2h_or_4h'
+}
+
+def validate_mandatory_rules(confluences):
+    """
+    All 4 rules must be met or trade is invalid
+    """
+    return all([
+        confluences.get('at_weekly_or_daily_aoi', False),
+        confluences.get('higher_low_or_lower_high', False),
+        confluences.get('lower_tf_shift', False),
+        confluences.get('engulfing_present', False
